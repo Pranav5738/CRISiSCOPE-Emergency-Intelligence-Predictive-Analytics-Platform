@@ -1,92 +1,369 @@
-# Emergency Messages Data & Analytics Platform
+# CRISiSCOPE: Emergency Intelligence & Predictive Analytics Platform
 
-### Project Overview
-In any emergency, it is crucial to receive the necessary help quickly. While the rise of internet and social media has made communication easy, manual processing of emergencies and requests for help is still time-consuming, as understanding the situation and the needs of the person in distress may not be so straightforward. This project aims to solve this problem by building a PoC (Proof-of-Concept) for an end-to-end pipeline that stores, analyses, and classifies emergency messages, using techniques from data science, machine learning, and data engineering.
+![Project architecture](Images/architecture.png)
 
-The structure of this repository can be viewed below.
+[![Python](https://img.shields.io/badge/Python-3.7+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Apache Spark](https://img.shields.io/badge/Apache%20Spark-PySpark-E25A1C?logo=apachespark&logoColor=white)](https://spark.apache.org/)
+[![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-Orchestration-017CEE?logo=apacheairflow&logoColor=white)](https://airflow.apache.org/)
+[![AWS](https://img.shields.io/badge/AWS-S3%20%7C%20Redshift-232F3E?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![Power BI](https://img.shields.io/badge/Power%20BI-Dashboard-F2C811?logo=powerbi&logoColor=black)](https://powerbi.microsoft.com/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
 
-    .
-    ├── notebooks/                                         # Contains Jupyter notebooks for exploration & experimentation
-    │  ├── Data Augmentation.ipynb                         # Adding additional columns to better suit project use case
-    │  ├── Data Cleaning.ipynb                             # Removing redundant data to better suit project use case
-    │  ├── Exploratory Data Analysis with Spark.ipynb      # Exploring the data with PySpark
-    │  ├── ML Model Building.ipynb                         # Random forest model training for message categories prediction
-    │  ├── Prediction Illustration.ipynb                   # Illustrate prediction process
-    ├── dags/
-    │  ├── etl.py                                          # Main Python script for Airflow DAG
-    │  ├── Helpers.py                                      # Python sript containing helper functions
-    ├── data/                                              # Contains sample data
-    │  ├── Staging.csv                                     
-    │  ├── Processing.csv
-    │  ├── Refined.csv   
-    │  ├── Msg_Fact.csv                                     
-    │  ├── Date_Dim.csv
-    │  ├── Lang_Dim.csv 
-    │  ├── Cat_Dim.csv 
-    ├── images/                                            # Contains images used in README
-    ├── MessagesDashboard.pbix                             # Power BI dashboard displayed in README
-    └── README.md
+> An end-to-end data engineering and machine learning portfolio project that transforms multilingual emergency messages into categorized needs, urgency levels, warehouse-ready records, and business intelligence insights.
 
-The data that is used in this project is the multilingual disaster response messages data. This dataset, along with its description, can be accessed [here](https://www.kaggle.com/datasets/landlord/multilingual-disaster-response-messages).
+## Table of Contents
 
-### Business Process
-The main process considered in this project is after an emergency message has been submitted. For future development, we propose a mobile app as the main entry point for these messages. Through the app, the user will be prompted to describe their emergencies and optionally select the request categories of their emergencies (meds, food, water, etc.), before submitting the request. The ID, date, and language, will be automatically added. If a user labels/ categorises their message, then there will be a 1 or 0 value, indicating yes or no, in each of the target variables (meds, food, water, etc.).
+- [Project Summary](#project-summary)
+- [Objectives](#objectives)
+- [Key Outcomes](#key-outcomes)
+- [System Architecture](#system-architecture)
+- [Data Pipeline](#data-pipeline)
+- [Machine Learning Approach](#machine-learning-approach)
+- [Data Model](#data-model)
+- [Dashboard Results](#dashboard-results)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Dataset](#dataset)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [Limitations and Future Work](#limitations-and-future-work)
+- [Author](#author)
 
-To better follow the process of submitting an emergency message, a mockup of the emergency message mobile app has been created and can be viewed and interacted with [here](https://rp.mockplus.com/run/mZjA1toNnZ/lcyvCAMMEB?cps=hide&rps=hide&nav=1&ha=0&la=0&fc=0&dt=iphoneX&out=0&rt=1).
+## Project Summary
 
-![Mockup](https://github.com/Gianatmaja/Emergency-Messages-Data-Analytics-Platform/blob/main/Images/Screenshot_2022-11-17_at_9.35.33_PM-removebg.png)
+Emergency requests are increasingly received through digital channels, but manually reading, categorizing, and prioritizing them is slow and difficult to scale. **CRISiSCOPE** is a proof-of-concept platform that demonstrates how an emergency-message pipeline can:
 
-Once submitted, the message will be stored, processed, and analysed using a pre-trained machine learning model, which will predict the request categories of the emergency message. Based on those predictions, the level of the emergency (low, medium, high) will also be determined. As more messages are submitted, the size of the data will grow and business users can then analyse and view insights through queries, reports, and dashboards.
+1. Ingest raw multilingual messages.
+2. Validate data quality.
+3. Classify the message into relevant aid categories.
+4. Estimate emergency urgency.
+5. Store dimensional data in a cloud data warehouse.
+6. Present trends and operational insights through a Power BI dashboard.
 
-### Solution Architecture
-The solution architecture for this project can be viewed below. The main tools that are used include Python, Spark, Airflow, and Amazon Web Services.
+The project combines data engineering, batch orchestration, distributed analytics, NLP preprocessing, multi-output machine learning, cloud storage, warehousing, and BI.
 
-![Architecture](https://github.com/Gianatmaja/Emergency-Messages-Data-Analytics-Platform/blob/main/Images/architecture.png)
+## Objectives
 
-Aligning with the business process, when an emergency message is submitted, it will first be stored in the staging layer in S3. This raw data will then be checked for data quality, then passed into the processing layer. The pre-trained machine learning model will take the data here as input, and the predictions, along with other analyses, will be stored alongside the input data in one table, in the refined layer. From there, data transformations will be applied to transform the data into a star schema model, which will then be stored in a Redshift data warehouse. To get a better sense of how the data looks like in each of these layers, several data samples have been uploaded in .csv format in the `data/` folder.
+- Build a complete emergency-intelligence data pipeline from ingestion to visualization.
+- Clean and standardize multilingual disaster-response data.
+- Train a machine-learning model to predict multiple emergency needs for each message.
+- Assign **Low**, **Medium**, **High**, or **N/A** urgency based on the number of predicted categories.
+- Apply a data-quality gate before downstream processing.
+- Store the refined data in a dimensional star-schema model.
+- Automate the workflow using Apache Airflow.
+- Demonstrate analytical insights using PySpark and a Power BI dashboard.
+- Create a reusable, end-to-end machine-learning workflow suitable for future productionization.
 
-To automate the data pipelines, Apache Airflow can be utilised. Below is a sample DAG which has been created for this project. The codes can be viewed in the `etl.py` and `Helpers.py` file, located inside the `dags/` folder, which is normally under the `airflow` directory in an Airflow project structure.
+## Key Outcomes
 
-![dag](https://github.com/Gianatmaja/Emergency-Messages-Data-Analytics-Platform/blob/main/Images/dag.png)
+- Implemented an hourly Airflow DAG with five sequential tasks.
+- Designed staging, processing, refined, warehouse, exploratory, and consumption zones.
+- Built a `CountVectorizer -> TF-IDF -> MultiOutputClassifier(RandomForest)` prediction pipeline.
+- Exported the trained pipeline with `joblib` for reusable inference.
+- Reduced the transactional message data into one fact table and three dimension tables.
+- Created a Power BI dashboard for emergency trends, language distribution, labeling, and category analysis.
+- Demonstrated exploratory and statistical analysis with PySpark.
+- Produced sample CSV snapshots for every major data layer.
 
-In the DAG above, we can see 5 tasks, namely:
-- `Start_DAG`: Dummy task to mark the start of the process.
-- `Data_quality_check`: Task to check data quality (completeness and columns match) and move validated data from the staging to processing layer.
-- `ML_predictions`: Task to perform ML predictions on data from the processing layer, add emergency level, and move data to the refined layer.
-- `Load_into_DWH`: Task to load data from the refined layer into the Redshift data warehouse.
-- `End_DAG`: Dummy task to mark the end of the process. 
+## System Architecture
 
-Data in the data warehouse can then be queried into the consumption zone for further business analysis, or passed into BI tools, such as Power BI, to be viewed in a dashboard format.
+The architecture separates ingestion, production processing, storage, machine learning, warehousing, analytics, and consumption.
 
-From time to time, offline copies of the data in the staging layer will also be passed into the exploratory zone, where data science and machine learning activities are conducted. This is where new machine learning models are experimented and trained in. Tools that can be used here include Python, Jupyter notebooks, Scikit-learn, Spark, as well as GitHub as the code repository. We demonstrate some of these use cases in the `Exploratory Data Analysis with Spark.ipynb` and `ML Model Building.ipynb`, which can be accessed in the `notebooks/` folder. 
+![Solution architecture](Images/architecture.png)
 
-In the `Exploratory Data Analysis with Spark.ipynb` notebook, we used PySpark, Spark SQL, as well as Spark's UDFs to perform analyses on our data, whereas in the `ML Model Building.ipynb` notebook, we trained a multi-output random forest classifier to predict message categories, and in the end developed a pipeline to preprocess and predict future emergency messages. The pipeline is then exported using joblib for future usage.
+### Data Flow
 
-### Data Consumption
-As mentioned in the previous section, the data in the data warehouse will follow a star schema. In our case, there will be one fact table and three dimension tables. These three dimension tables will contain information about the dates, languages, and emergency category levels, respectively. The star schema data model for this project can be viewed below.
+1. An emergency message application submits the message, language, date, and optional user-provided categories.
+2. Raw data is stored in the AWS S3 **staging** layer.
+3. Apache Airflow runs the data-quality task and moves validated records to **processing**.
+4. The multi-output ML pipeline predicts relevant emergency categories.
+5. The system derives an emergency level and stores the refined record set.
+6. Data is transformed into a star schema and loaded into Amazon Redshift.
+7. Analysts and business users query the warehouse or consume the Power BI dashboard.
+8. Periodic offline copies support exploratory data analysis and future model retraining.
 
-![Schema](https://github.com/Gianatmaja/Emergency-Messages-Data-Analytics-Platform/blob/main/Images/data_model.png)
+## Data Pipeline
 
-An example use case for the consumption zone would be to query the data in the data warehouse and pass it to be viewed in a Power BI dashboard. An example query would be:
-                      
-    SELECT Msg_Fact.*, Date_Dim.date, Lang_Dim.language, Cat_Dim.category 
-    FROM Msg_Fact LEFT JOIN Date_Dim 
-    ON Msg_Fact.date_ID = Date_Dim.date_ID 
-    LEFT JOIN Lang_Dim 
-    ON Msg_Fact.language_ID = Lang_Dim.language_ID 
-    LEFT JOIN Cat_Dim 
-    ON Msg_Fact.category_ID = Cat_Dim.category_ID;
-    
-Using data from the above query, a sample Power BI dashboard has also been created. The dashboard can be viewed below.
+![Apache Airflow DAG](Images/dag.png)
 
-![Dashboard](https://github.com/Gianatmaja/Emergency-Messages-Data-Analytics-Platform/blob/main/Images/Dashboard.png)
+The DAG is named `Msg_Classifier` and is scheduled hourly. It contains the following tasks:
 
-From the dashboard, business users can oberve the trends in the number of messages submitted throughout the years. They can also observe the proportion of related and labeled messages, from a variety of languages. Furthermore, the number of low, medium, and high emergency messages are also shown. Finally, business users can also identify the leading cause of emergencies using the treemap located in the bottom right area of the dashboard.
+| Task | Responsibility |
+|---|---|
+| `Start_DAG` | Marks the beginning of the pipeline |
+| `Data_quality_check` | Verifies required columns and rejects rows with missing or invalid dates/messages |
+| `ML_predictions` | Loads the trained pipeline, predicts categories, and calculates urgency |
+| `Load_into_DWH` | Converts warehouse keys and appends fact data to Amazon Redshift |
+| `End_DAG` | Marks the successful end of the pipeline |
 
-### Future Developments
-Some recommendations which could be taken into consideration during future development include:
-- Improving the Hardware: The hardware specifications such as the number of clusters, or the data refresh rate, could be optimised. This will help to provide services to a larger amount of users and offer near real-time predictions.
-- Machine Learning Model Retraining Pipeline: MLOps could be included as a part of the architecture, to support model retraining and to maintain the model performance through time and data drifts.
-- More Sophisticated Emergency Level Classification: Currently, the emergency level (low, medium, high) is only based on the number of classes/ categories a message is classified into (meds, food, water, etc.). In the future, a more sophisticated method of determining this could be developed.
-#   C R I S i S C O P E - E m e r g e n c y - I n t e l l i g e n c e - P r e d i c t i v e - A n a l y t i c s - P l a t f o r m  
- 
+The orchestration flow is:
+
+```text
+Start_DAG
+  -> Data_quality_check
+  -> ML_predictions
+  -> Load_into_DWH
+  -> End_DAG
+```
+
+### Emergency-Level Logic
+
+The project uses the number of predicted categories to assign urgency:
+
+| Predicted Category Count | Emergency Level |
+|---|---|
+| 0 | N/A |
+| 1 | Low |
+| 2-3 | Medium |
+| 4 or more | High |
+
+This rule is simple and explainable, but it is explicitly documented as a proof-of-concept that may need a more sophisticated scoring model in production.
+
+## Machine Learning Approach
+
+The project uses a supervised, multi-label classification strategy. Each emergency message can belong to several categories simultaneously.
+
+### Feature Engineering
+
+- Normalize text using regular expressions and lowercase conversion.
+- Remove non-alphanumeric characters.
+- Tokenize the message.
+- Remove English stopwords.
+- Apply Porter stemming and WordNet lemmatization.
+- Convert text into word features using `CountVectorizer`.
+- Apply TF-IDF weighting.
+
+### Model
+
+```text
+Text
+  -> CountVectorizer
+  -> TF-IDF Transformer
+  -> MultiOutputClassifier
+  -> RandomForestClassifier for each target
+```
+
+The training notebook evaluates 34 target labels using per-label precision, recall, and F1-score. Across the reported label table, the mean values were approximately:
+
+| Metric | Notebook Mean |
+|---|---:|
+| Precision | 0.855 |
+| Recall | 0.744 |
+| F1-score | 0.756 |
+
+These values are exploratory notebook results, not a production benchmark. Performance should be revalidated on a reproducible held-out test set before real-world deployment.
+
+### Example Prediction
+
+For each submitted message:
+
+1. Preserve labeled records in the source dataset.
+2. Predict categories for unlabeled records.
+3. Combine message metadata with binary category predictions.
+4. Count positive category predictions.
+5. Derive `N/A`, `Low`, `Medium`, or `High` urgency.
+
+### ML Notebooks
+
+| Notebook | Purpose |
+|---|---|
+| `Data Augmentation.ipynb` | Enriches source data for the platform use case |
+| `Data Cleaning.ipynb` | Removes redundant records and columns and exports cleaned data |
+| `Exploratory Data Analysis with Spark.ipynb` | Performs PySpark and Spark SQL analysis |
+| `ML Model Building.ipynb` | Builds and evaluates the multi-output prediction pipeline |
+| `Prediction Illustration.ipynb` | Demonstrates prediction using a serialized pipeline |
+
+## Data Model
+
+The warehouse output follows a star schema:
+
+![Star schema data model](Images/data_model.png)
+
+### Fact Table
+
+`Msg_Fact` contains the message identifier, date key, language key, category/urgency key, labeled status, message text, and binary fields for every response category.
+
+### Dimension Tables
+
+| Table | Primary Information |
+|---|---|
+| `Date_Dim` | Date and `date_ID` |
+| `Lang_Dim` | Language code and `language_ID` |
+| `Cat_Dim` | Emergency category level and `category_ID` |
+
+### Consumption Query
+
+```sql
+SELECT
+    mf.*,
+    dd.date,
+    ld.language,
+    cd.category
+FROM Msg_Fact AS mf
+LEFT JOIN Date_Dim AS dd
+    ON mf.date_ID = dd.date_ID
+LEFT JOIN Lang_Dim AS ld
+    ON mf.language_ID = ld.language_ID
+LEFT JOIN Cat_Dim AS cd
+    ON mf.category_ID = cd.category_ID;
+```
+
+## Dashboard Results
+
+The Power BI dashboard provides operational and analytical views of emergency-message trends.
+
+![Power BI emergency dashboard](Images/Dashboard.png)
+
+### Dashboard Insights
+
+- Displays message volume over a date range.
+- Compares labeled and unlabeled messages.
+- Compares related and unrelated messages.
+- Breaks messages down by language.
+- Separates low, medium, and high emergency counts.
+- Uses a treemap to identify the leading emergency topics.
+- Highlights time trends, including a sharp increase in message volume in 2020 within the sample dashboard data.
+
+### Demonstrated Dashboard Totals
+
+| Emergency Level | Number of Tickets |
+|---|---:|
+| Low | 4,603 |
+| Medium | 3,700 |
+| High | 9,702 |
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Programming | Python |
+| Distributed Processing | Apache Spark, PySpark, Spark SQL |
+| Orchestration | Apache Airflow |
+| Machine Learning | scikit-learn, Random Forest, MultiOutputClassifier |
+| NLP | NLTK, CountVectorizer, TF-IDF |
+| Cloud Storage | Amazon S3 |
+| Data Warehouse | Amazon Redshift |
+| Business Intelligence | Microsoft Power BI |
+| Development | Jupyter Notebook, GitHub |
+| Serialization | joblib |
+| Data Manipulation | pandas, NumPy |
+
+## Repository Structure
+
+```text
+.
+├── dags/
+│   ├── etl.py                         # Airflow DAG and pipeline tasks
+│   └── Helpers.py                     # NLP and warehouse-key helpers
+├── data/
+│   ├── Staging.csv                    # Raw-stage sample
+│   ├── Processing.csv                 # Validated-stage sample
+│   ├── Refined.csv                    # ML-enriched sample
+│   ├── Msg_Fact.csv                   # Fact-table sample
+│   ├── Date_Dim.csv                   # Date dimension
+│   ├── Lang_Dim.csv                   # Language dimension
+│   └── Cat_Dim.csv                    # Emergency category dimension
+├── notebooks/
+│   ├── Data Augmentation.ipynb
+│   ├── Data Cleaning.ipynb
+│   ├── Exploratory Data Analysis with Spark.ipynb
+│   ├── ML Model Building.ipynb
+│   └── Prediction Illustration.ipynb
+├── Images/
+│   ├── architecture.png
+│   ├── dag.png
+│   ├── data_model.png
+│   └── Dashboard.png
+├── MessagesDashboard.pbix             # Editable Power BI report
+└── README.md
+```
+
+## Dataset
+
+The project uses the **Multilingual Disaster Response Messages** dataset. It contains emergency messages, language information, and category labels across disaster-response topics.
+
+- Kaggle dataset: https://www.kaggle.com/datasets/landlord/multilingual-disaster-response-messages
+- Repository samples: [data/](data/)
+- Refined example: [data/Refined.csv](data/Refined.csv)
+
+The data in this repository is provided as working project samples. Production use requires review of the original dataset's license, freshness, quality, and privacy requirements.
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.7 or later
+- Jupyter Notebook or JupyterLab
+- Apache Spark for the distributed EDA notebook
+- Apache Airflow for DAG execution
+- AWS credentials and provisioned S3/Redshift resources for the cloud pipeline
+- Microsoft Power BI Desktop for editing `MessagesDashboard.pbix`
+
+### Install Common Python Packages
+
+```bash
+python -m pip install pandas numpy nltk scikit-learn pyspark joblib sqlalchemy s3fs smart-open apache-airflow
+python -m nltk.downloader stopwords wordnet
+```
+
+Package versions should be aligned to the Python, Spark, and Airflow environments used for execution.
+
+### Run the Analysis and Modeling Notebooks
+
+```bash
+jupyter lab
+```
+
+Open the notebooks in the following order:
+
+1. `Data Augmentation.ipynb`
+2. `Data Cleaning.ipynb`
+3. `Exploratory Data Analysis with Spark.ipynb`
+4. `ML Model Building.ipynb`
+5. `Prediction Illustration.ipynb`
+
+## Usage
+
+### Run the Airflow Pipeline
+
+1. Place the project `dags/` directory under the Airflow DAGs folder.
+2. Configure AWS credentials and S3 bucket/object variables in `dags/etl.py`.
+3. Configure the Redshift SQLAlchemy connection and target table.
+4. Start the Airflow scheduler and webserver.
+5. Enable `Msg_Classifier`.
+6. Review task logs and pipeline data-quality outcomes.
+
+### Important Configuration
+
+The current Airflow scripts contain placeholders for cloud credentials, bucket names, object keys, Redshift connection details, and table names. These values must be supplied through Airflow Connections and Variables or environment variables before deployment. Do not commit secrets to source control.
+
+### Reuse the ML Pipeline
+
+The model-building notebook serializes a prediction pipeline to `Prediction_Pipeline.joblib`. The prediction notebook loads this artifact and demonstrates inference on sample message text.
+
+### View the BI Report
+
+Open [MessagesDashboard.pbix](MessagesDashboard.pbix) in Power BI Desktop. Connect or refresh the report against the warehouse or an equivalent star-schema data source.
+
+## Limitations and Future Work
+
+- Add source-level schemas and automated schema validation.
+- Move credentials and environment configuration out of code.
+- Replace `append` loading with idempotent and incremental loading.
+- Implement partitioned S3 storage and lifecycle policies.
+- Add unit, integration, data-quality, and model-monitoring tests.
+- Track experiment metrics and model lineage with MLflow or a comparable tool.
+- Evaluate balanced multi-label metrics, class imbalance, and calibration.
+- Add confidence scores and threshold tuning for category predictions.
+- Replace category-count urgency rules with a context-aware risk model.
+- Add near-real-time ingestion, streaming processing, and alerting.
+- Retrain models automatically as new labeled data becomes available.
+- Add multilingual stopword handling and language-specific NLP preprocessing.
+- Address privacy, responsible-AI, security, and human-overrides requirements.
+- Add CI/CD for notebooks, DAGs, tests, infrastructure, and BI assets.
+
+## Author
+
+**CRISiSCOPE Project**
+
+For collaboration, model improvements, pipeline enhancements, or architecture discussions, use the GitHub repository issues or contact the maintainer through GitHub.
